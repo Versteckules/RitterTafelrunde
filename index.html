@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Ritter der Tafelrunde - Geocache Edition</title>
+    <style>
+        /* --- GLOBAL VARIABLES & THEME --- */
+        :root {
+            --team1: #e74c3c; /* Rot */
+            --team2: #3498db; /* Blau */
+            --team3: #2ecc71; /* Grün */
+        }
+
+        body {
+            margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom, #1a252c 0%, #2c3e50 100%);
+            color: #ecf0f1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; height: 100vh; overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            width: 100%; height: 100%; position: absolute; top:0; left:0;
+            background: radial-gradient(circle at 50% 50%, #2c3e50 0%, #1a252c 100%);
+            z-index: 10;
+        }
+        .screen.active { display: flex; }
+
+        /* --- AVATAR & TITEL --- */
+        .avatar-img { 
+            width: 130px; height: auto; border-radius: 8px; border: 3px solid #f1c40f; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.8); margin-bottom: 20px; 
+            background-color: #fff; padding: 3px; object-fit: contain; transform: rotate(-2deg);
+        }
+        h1.title { color: #f1c40f; font-size: 38px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 3px; font-weight: 900; text-shadow: 0 5px 15px rgba(0,0,0,0.8); text-align: center;}
+        h3.subtitle { color: #bdc3c7; font-size: 16px; margin-top: 0; letter-spacing: 5px; font-weight: bold;}
+        .author { color: #e74c3c; font-size: 14px; margin-top: 5px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; }
+
+        /* --- BUTTONS --- */
+        .btn {
+            background: linear-gradient(180deg, #f39c12 0%, #d35400 100%); color: #fff;
+            border: 2px solid #a04000; padding: 15px 35px; font-size: 18px; font-weight: bold;
+            border-radius: 8px; cursor: pointer; text-transform: uppercase; margin-top: 25px;
+            box-shadow: 0 6px 0 #873600, 0 10px 15px rgba(0,0,0,0.5); transition: all 0.1s;
+        }
+        .btn:active { transform: translateY(6px); box-shadow: 0 0 0 #873600, 0 4px 5px rgba(0,0,0,0.5); }
+        .btn-nav { background: linear-gradient(180deg, #3498db 0%, #2980b9 100%); border-color: #1c5980; box-shadow: 0 6px 0 #154360, 0 10px 15px rgba(0,0,0,0.5); margin: 10px;}
+        .btn-nav:active { box-shadow: 0 0 0 #154360, 0 4px 5px rgba(0,0,0,0.5); }
+
+        /* --- RULES CARDS --- */
+        .rule-card {
+            background: rgba(255, 255, 255, 0.1); border: 2px solid #f1c40f; padding: 30px;
+            border-radius: 15px; text-align: center; max-width: 600px; box-shadow: 0 15px 30px rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+        }
+        .rule-card p { font-size: 18px; line-height: 1.6; }
+        .rule-visual {
+            display: flex; justify-content: center; align-items: center; gap: 20px;
+            margin: 20px 0; padding: 20px; background: rgba(0,0,0,0.3); border-radius: 10px;
+        }
+
+        /* --- GAME AREA --- */
+        #game-screen { background: #111; }
+        #game-container { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 900px; padding: 10px; box-sizing: border-box; }
+
+        /* Spielfeld */
+        #game-board {
+            display: flex; width: 100%; max-width: 850px; height: 380px;
+            background: #222; border-radius: 20px; overflow: hidden; position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8); border: 4px solid #555;
+        }
+
+        /* Ufer */
+        .bank {
+            width: 28%; height: 100%; position: relative;
+            display: flex; flex-direction: column; justify-content: space-evenly;
+            padding: 5px; box-sizing: border-box; z-index: 5;
+            background: url('data:image/svg+xml;utf8,<svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h40v40H0V0zm20 20h20v20H20V20zM0 20h20v20H0V20zM20 0h20v20H20V0z" fill="%234b6b3e" fill-opacity="0.4" fill-rule="evenodd"/></svg>'), linear-gradient(135deg, #557a46 0%, #3a532d 100%);
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.8);
+        }
+        #bank-left { border-right: 20px solid #4a3728; border-radius: 15px 0 0 15px; }
+        #bank-right { border-left: 20px solid #4a3728; border-radius: 0 15px 15px 0; }
+
+        /* Feste Reihen für die Teams am Ufer */
+        .team-row {
+            display: flex; justify-content: center; align-items: center; gap: 10px;
+            width: 100%; height: 30%;
+        }
+
+        /* Fluss */
+        #river {
+            width: 44%; height: 100%; position: relative;
+            background: linear-gradient(180deg, #1ca3ec 0%, #2980b9 100%);
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.8); overflow: hidden;
+        }
+        /* Schaumkronen-Animation */
+        #river::after {
+            content: ''; position: absolute; top: -100%; left: 0; width: 100%; height: 200%;
+            background-image: repeating-linear-gradient(15deg, transparent, transparent 50px, rgba(255,255,255,0.2) 50px, rgba(255,255,255,0.2) 55px);
+            animation: flowRiver 4s linear infinite;
+        }
+        @keyframes flowRiver { 100% { transform: translateY(50%); } }
+
+        /* Boot */
+        #boat-container {
+            position: absolute; bottom: 10%; left: 2%; width: 140px; height: 100px;
+            transition: left 1.5s cubic-bezier(0.4, 0.0, 0.2, 1);
+            display: flex; justify-content: center; align-items: center; z-index: 10;
+        }
+        #boat-container.right { left: calc(98% - 140px); }
+
+        #boat {
+            width: 130px; height: 75px; position: relative;
+            background: repeating-linear-gradient(90deg, #6b4423, #6b4423 15px, #523319 15px, #523319 30px);
+            border: 4px solid #3e2612; border-radius: 10px 10px 50px 50px;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.7), inset 0 -5px 15px rgba(0,0,0,0.6);
+            display: flex; justify-content: center; align-items: flex-start; padding: 5px; box-sizing: border-box; gap: 5px;
+        }
+
+        /* Slots im Boot */
+        .boat-slot {
+            width: 50px; height: 50px; border: 2px dashed rgba(255,255,255,0.4); border-radius: 10px;
+            display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.2);
+            transition: background 0.3s;
+        }
+
+        /* --- CHARAKTERE (RITTER & KNAPPEN BILDER) --- */
+        .char {
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            cursor: pointer; box-shadow: 0 6px 12px rgba(0,0,0,0.6);
+            user-select: none; transition: transform 0.2s, box-shadow 0.2s; position: relative; z-index: 20;
+            background-color: #555; background-size: cover; background-position: top center;
+        }
+        .char:active { transform: scale(1.1); box-shadow: 0 10px 20px rgba(0,0,0,0.8); }
+        
+        /* Ritter: Eckiges Bild */
+        .knight { 
+            width: 65px; height: 65px; border-radius: 8px; border: 4px solid;
+            background-image: url('ritter.jpg'); 
+        }
+        /* Knappen: Rundes, kleineres Bild */
+        .squire { 
+            width: 45px; height: 45px; border-radius: 50%; border: 4px solid;
+            background-image: url('knappe.jpg'); 
+        }
+
+        /* Team Farben (Rahmen) zur Identifikation */
+        .team-1 { border-color: var(--team1); box-shadow: 0 0 15px var(--team1); }
+        .team-2 { border-color: var(--team2); box-shadow: 0 0 15px var(--team2); }
+        .team-3 { border-color: var(--team3); box-shadow: 0 0 15px var(--team3); }
+
+        /* --- OVERLAY (WIN/LOSS) --- */
+        #overlay {
+            position: absolute; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.9); display: none; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 100; padding: 20px; box-sizing: border-box;
+        }
+        .msg-box {
+            background: #2c3e50; padding: 30px; border-radius: 15px; border: 4px solid #f1c40f;
+            text-align: center; max-width: 500px; width: 100%; box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+        }
+        #message { font-size: 28px; margin-bottom: 15px; font-weight: 900; color: #fff;}
+        #sub-message { font-size: 18px; color: #bdc3c7; margin-bottom: 20px;}
+        
+        .coords-display {
+            background: #000; color: #2ecc71; padding: 15px; font-family: monospace;
+            font-size: 24px; border-radius: 8px; letter-spacing: 2px; margin-bottom: 20px;
+            display: none; border: 2px solid #555;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="screen active">
+        <img src="Avatar.jpg" alt="Avatar" class="avatar-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><rect width=\'100\' height=\'100\' fill=\'%23ccc\'/><text x=\'50\' y=\'65\' font-size=\'40\' text-anchor=\'middle\' fill=\'white\'>V</text></svg>'">
+        <h1 class="title">Ritter der<br>Tafelrunde</h1>
+        <h3 class="subtitle">EIN LOGIK-RÄTSEL</h3>
+        <p class="author">by Versteckules</p>
+        <button class="btn" onclick="showScreen('rules-1')">Regeln Lesen</button>
+    </div>
+
+    <!-- RULES 1 -->
+    <div id="rules-1" class="screen">
+        <div class="rule-card">
+            <h2 style="color: #f1c40f;">Die Mission</h2>
+            <p>Drei Ritter reisen mit je einem Knappen. Alle 6 Personen müssen den Fluss überqueren. Das Boot fasst <b>maximal 2 Personen</b> und rudert nicht von allein.</p>
+            <div class="rule-visual">
+                <div class="char knight team-1"></div>
+                <div class="char squire team-1"></div>
+                <span style="font-size: 30px;">=</span>
+                <span style="font-size: 20px; font-weight:bold;">Sicheres Team</span>
+            </div>
+            <div>
+                <button class="btn btn-nav" onclick="showScreen('start-screen')">Zurück</button>
+                <button class="btn btn-nav" onclick="showScreen('rules-2')">Weiter</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RULES 2 -->
+    <div id="rules-2" class="screen">
+        <div class="rule-card">
+            <h2 style="color: #e74c3c;">Die Gefahr</h2>
+            <p>Ein Knappe ist in Lebensgefahr, wenn er sich <b>ohne seinen eigenen Ritter</b> am gleichen Ufer (oder im Boot daran) mit einem <b>fremden Ritter</b> befindet!</p>
+            <div class="rule-visual">
+                <div class="char knight team-1"></div>
+                <span style="font-size: 30px;">⚔️</span>
+                <div class="char squire team-2"></div>
+                <span style="font-size: 30px;">=</span>
+                <span style="font-size: 20px; font-weight:bold; color:#e74c3c;">Gefahr!</span>
+            </div>
+            <div>
+                <button class="btn btn-nav" onclick="showScreen('rules-1')">Zurück</button>
+                <button class="btn btn-nav" style="background: #27ae60; border-color:#1e8449;" onclick="startGame()">Spielen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="screen">
+        <div id="game-container">
+            
+            <div id="game-board">
+                <!-- LINKES UFER (MIT FESTEN REIHEN) -->
+                <div class="bank" id="bank-left">
+                    <div class="team-row" id="left-team-1">
+                        <div class="char knight team-1" id="k1" onclick="togglePerson('k1')"></div>
+                        <div class="char squire team-1" id="s1" onclick="togglePerson('s1')"></div>
+                    </div>
+                    <div class="team-row" id="left-team-2">
+                        <div class="char knight team-2" id="k2" onclick="togglePerson('k2')"></div>
+                        <div class="char squire team-2" id="s2" onclick="togglePerson('s2')"></div>
+                    </div>
+                    <div class="team-row" id="left-team-3">
+                        <div class="char knight team-3" id="k3" onclick="togglePerson('k3')"></div>
+                        <div class="char squire team-3" id="s3" onclick="togglePerson('s3')"></div>
+                    </div>
+                </div>
+
+                <div id="river">
+                    <div id="boat-container">
+                        <div id="boat">
+                            <div class="boat-slot" id="slot-1"></div>
+                            <div class="boat-slot" id="slot-2"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECHTES UFER (MIT FESTEN REIHEN) -->
+                <div class="bank" id="bank-right">
+                    <div class="team-row" id="right-team-1"></div>
+                    <div class="team-row" id="right-team-2"></div>
+                    <div class="team-row" id="right-team-3"></div>
+                </div>
+            </div>
+
+            <button class="btn" onclick="moveBoat()" id="drive-btn">Fluss überqueren ➔</button>
+        </div>
+    </div>
+
+    <!-- OVERLAY (WIN/LOSS) -->
+    <div id="overlay">
+        <div class="msg-box">
+            <div id="message"></div>
+            <div id="sub-message"></div>
+            <div id="final-coords" class="coords-display"></div>
+            <button class="btn" onclick="resetGame()">Neu Starten</button>
+        </div>
+    </div>
+
+    <script>
+        // --- SECRETS ---
+        // Versteckte Koordinaten: N50° 17.886 E011°58.199 (UTF-8 sicher kodiert)
+        const SECRET_COORDS = "TjUwwrAgMTcuODg2IEUwMTHCsDU4LjE5OQ==";
+
+        // --- SPIELSTATUS ---
+        let boatPos = 'left'; 
+        let isMoving = false;
+        
+        // Liste aller Charaktere und wo sie sich befinden
+        let chars = {
+            'k1': { type: 'knight', team: 1, pos: 'left' },
+            's1': { type: 'squire', team: 1, pos: 'left' },
+            'k2': { type: 'knight', team: 2, pos: 'left' },
+            's2': { type: 'squire', team: 2, pos: 'left' },
+            'k3': { type: 'knight', team: 3, pos: 'left' },
+            's3': { type: 'squire', team: 3, pos: 'left' }
+        };
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function startGame() {
+            showScreen('game-screen');
+            resetGame();
+        }
+
+        // --- BEWEGUNGS LOGIK (KLICKEN) ---
+        function togglePerson(id) {
+            if (isMoving) return;
+            let currentPos = chars[id].pos;
+            let team = chars[id].team;
+            
+            // Person ist im Boot -> Abladen ans aktuelle Ufer (in seine korrekte Team-Spur!)
+            if (currentPos === 'boat') {
+                document.getElementById(boatPos + '-team-' + team).appendChild(document.getElementById(id));
+                chars[id].pos = boatPos;
+            } 
+            // Person ist am Ufer -> Ins Boot laden
+            else if (currentPos === boatPos) {
+                let slot1 = document.getElementById('slot-1');
+                let slot2 = document.getElementById('slot-2');
+                
+                if (slot1.children.length === 0) {
+                    slot1.appendChild(document.getElementById(id));
+                    chars[id].pos = 'boat';
+                } else if (slot2.children.length === 0) {
+                    slot2.appendChild(document.getElementById(id));
+                    chars[id].pos = 'boat';
+                } else {
+                    alert("Das Boot ist voll! Maximal 2 Personen.");
+                }
+            } else {
+                alert("Das Boot ist am anderen Ufer!");
+            }
+        }
+
+        // --- BOOT FAHREN ---
+        function moveBoat() {
+            if (isMoving) return;
+            
+            let inBoat = Object.values(chars).filter(c => c.pos === 'boat').length;
+            if (inBoat === 0) {
+                alert("Das Boot rudert sich nicht von allein! Es muss mindestens eine Person im Boot sein.");
+                return;
+            }
+
+            isMoving = true;
+            const boatContainer = document.getElementById('boat-container');
+            const btn = document.getElementById('drive-btn');
+
+            if (boatPos === 'left') {
+                boatContainer.classList.add('right');
+                boatPos = 'right';
+                btn.innerText = "➔ Fluss überqueren";
+            } else {
+                boatContainer.classList.remove('right');
+                boatPos = 'left';
+                btn.innerText = "Fluss überqueren ➔";
+            }
+
+            // Warten bis Überfahrt fertig ist
+            setTimeout(() => {
+                isMoving = false;
+                checkRules();
+            }, 1500); 
+        }
+
+        // --- REGEL PRÜFUNG ---
+        function checkRules() {
+            let leftZone = [];
+            let rightZone = [];
+
+            for (const [id, c] of Object.entries(chars)) {
+                if (c.pos === 'left' || (c.pos === 'boat' && boatPos === 'left')) leftZone.push(c);
+                if (c.pos === 'right' || (c.pos === 'boat' && boatPos === 'right')) rightZone.push(c);
+            }
+
+            if (!isZoneSafe(leftZone)) {
+                showOverlay("FEHLSCHLAG", "Ein Knappe wurde am linken Ufer von einem fremden Ritter attackiert!", "#e74c3c", false);
+                return;
+            }
+            if (!isZoneSafe(rightZone)) {
+                showOverlay("FEHLSCHLAG", "Ein Knappe wurde am rechten Ufer von einem fremden Ritter attackiert!", "#e74c3c", false);
+                return;
+            }
+
+            // Gewinn-Check
+            if (rightZone.length === 6) {
+                showOverlay("EHRE UND RUHM!", "Du hast alle sicher über den Fluss gebracht!", "#2ecc71", true);
+            }
+        }
+
+        function isZoneSafe(zoneChars) {
+            let knights = zoneChars.filter(c => c.type === 'knight').map(c => c.team);
+            let squires = zoneChars.filter(c => c.type === 'squire').map(c => c.team);
+
+            if (knights.length === 0) return true;
+
+            for (let sqTeam of squires) {
+                if (!knights.includes(sqTeam)) return false; 
+            }
+            return true;
+        }
+
+        function showOverlay(title, sub, color, isWin) {
+            const overlay = document.getElementById('overlay');
+            const msgEl = document.getElementById('message');
+            const subEl = document.getElementById('sub-message');
+            const coordsEl = document.getElementById('final-coords');
+            
+            msgEl.innerText = title;
+            msgEl.style.color = color;
+            subEl.innerText = sub;
+            
+            if (isWin) {
+                // UTF-8 sichere Entschlüsselung, damit das Grad-Zeichen (°) korrekt bleibt!
+                coordsEl.innerText = decodeURIComponent(escape(window.atob(SECRET_COORDS)));
+                coordsEl.style.display = "block";
+            } else {
+                coordsEl.style.display = "none";
+            }
+            
+            overlay.style.display = "flex";
+        }
+
+        function resetGame() {
+            // Alle auf links setzen
+            for (let key in chars) chars[key].pos = 'left';
+            boatPos = 'left';
+            isMoving = false;
+            
+            // Jede Figur wieder exakt in ihre Team-Spur am linken Ufer packen!
+            ['k1', 's1'].forEach(id => document.getElementById('left-team-1').appendChild(document.getElementById(id)));
+            ['k2', 's2'].forEach(id => document.getElementById('left-team-2').appendChild(document.getElementById(id)));
+            ['k3', 's3'].forEach(id => document.getElementById('left-team-3').appendChild(document.getElementById(id)));
+            
+            document.getElementById('boat-container').classList.remove('right');
+            document.getElementById('drive-btn').innerText = "Fluss überqueren ➔";
+            document.getElementById('overlay').style.display = "none";
+            document.getElementById('final-coords').style.display = "none";
+        }
+    </script>
+</body>
+</html>
