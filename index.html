@@ -127,7 +127,7 @@
             transition: background 0.3s;
         }
 
-        /* --- CHARAKTERE (RITTER & KNAPPEN BILDER) --- */
+        /* --- CHARAKTERE --- */
         .char {
             display: flex; flex-direction: column; justify-content: center; align-items: center;
             cursor: pointer; box-shadow: 0 6px 12px rgba(0,0,0,0.6);
@@ -136,18 +136,9 @@
         }
         .char:active { transform: scale(1.1); box-shadow: 0 10px 20px rgba(0,0,0,0.8); }
         
-        /* Ritter: Eckiges Bild */
-        .knight { 
-            width: 65px; height: 65px; border-radius: 8px; border: 4px solid;
-            background-image: url('ritter.jpg'); 
-        }
-        /* Knappen: Rundes, kleineres Bild */
-        .squire { 
-            width: 45px; height: 45px; border-radius: 50%; border: 4px solid;
-            background-image: url('knappe.jpg'); 
-        }
+        .knight { width: 65px; height: 65px; border-radius: 8px; border: 4px solid; background-image: url('ritter.jpg'); }
+        .squire { width: 45px; height: 45px; border-radius: 50%; border: 4px solid; background-image: url('knappe.jpg'); }
 
-        /* Team Farben (Rahmen) zur Identifikation */
         .team-1 { border-color: var(--team1); box-shadow: 0 0 15px var(--team1); }
         .team-2 { border-color: var(--team2); box-shadow: 0 0 15px var(--team2); }
         .team-3 { border-color: var(--team3); box-shadow: 0 0 15px var(--team3); }
@@ -170,6 +161,26 @@
             font-size: 24px; border-radius: 8px; letter-spacing: 2px; margin-bottom: 20px;
             display: none; border: 2px solid #555;
         }
+
+        /* --- NOTIFICATION POPUP (FEHLERMELDUNGEN) --- */
+        #notification-overlay {
+            position: absolute; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.6); display: none; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 200; padding: 20px; box-sizing: border-box;
+            backdrop-filter: blur(3px);
+        }
+        .notify-box {
+            background: #34495e; padding: 25px 30px; border-radius: 12px; border: 3px solid #e74c3c;
+            text-align: center; max-width: 400px; width: 100%; box-shadow: 0 15px 30px rgba(0,0,0,0.9);
+        }
+        #notify-msg { font-size: 20px; font-weight: bold; color: #fff; margin-bottom: 25px; line-height: 1.5; }
+        .btn-notify {
+            background: #e74c3c; color: #fff; border: 2px solid #c0392b; padding: 12px 40px; font-size: 18px; font-weight: bold;
+            border-radius: 6px; cursor: pointer; text-transform: uppercase;
+            box-shadow: 0 5px 0 #922b21; transition: all 0.1s;
+        }
+        .btn-notify:active { transform: translateY(5px); box-shadow: 0 0 0 #922b21; }
+
     </style>
 </head>
 <body>
@@ -262,6 +273,14 @@
         </div>
     </div>
 
+    <!-- IN-GAME NOTIFICATION POPUP (Ersatz für Alert) -->
+    <div id="notification-overlay">
+        <div class="notify-box">
+            <div id="notify-msg">Fehlermeldung</div>
+            <button class="btn-notify" onclick="closeNotification()">OK</button>
+        </div>
+    </div>
+
     <!-- OVERLAY (WIN/LOSS) -->
     <div id="overlay">
         <div class="msg-box">
@@ -274,14 +293,12 @@
 
     <script>
         // --- SECRETS ---
-        // Versteckte Koordinaten: N50° 17.886 E011°58.199 (UTF-8 sicher kodiert)
         const SECRET_COORDS = "TjUwwrAgMTcuODg2IEUwMTHCsDU4LjE5OQ==";
 
         // --- SPIELSTATUS ---
         let boatPos = 'left'; 
         let isMoving = false;
         
-        // Liste aller Charaktere und wo sie sich befinden
         let chars = {
             'k1': { type: 'knight', team: 1, pos: 'left' },
             's1': { type: 'squire', team: 1, pos: 'left' },
@@ -301,13 +318,23 @@
             resetGame();
         }
 
+        // --- NOTIFICATION SYSTEM (Popup statt Alert) ---
+        function showNotification(msg) {
+            document.getElementById('notify-msg').innerText = msg;
+            document.getElementById('notification-overlay').style.display = 'flex';
+        }
+
+        function closeNotification() {
+            document.getElementById('notification-overlay').style.display = 'none';
+        }
+
         // --- BEWEGUNGS LOGIK (KLICKEN) ---
         function togglePerson(id) {
             if (isMoving) return;
             let currentPos = chars[id].pos;
             let team = chars[id].team;
             
-            // Person ist im Boot -> Abladen ans aktuelle Ufer (in seine korrekte Team-Spur!)
+            // Person ist im Boot -> Abladen ans aktuelle Ufer
             if (currentPos === 'boat') {
                 document.getElementById(boatPos + '-team-' + team).appendChild(document.getElementById(id));
                 chars[id].pos = boatPos;
@@ -324,10 +351,12 @@
                     slot2.appendChild(document.getElementById(id));
                     chars[id].pos = 'boat';
                 } else {
-                    alert("Das Boot ist voll! Maximal 2 Personen.");
+                    // Neues Popup statt Alert
+                    showNotification("Das Boot ist voll!\nMaximal 2 Personen.");
                 }
             } else {
-                alert("Das Boot ist am anderen Ufer!");
+                // Neues Popup statt Alert
+                showNotification("Das Boot befindet sich am anderen Ufer!");
             }
         }
 
@@ -337,7 +366,8 @@
             
             let inBoat = Object.values(chars).filter(c => c.pos === 'boat').length;
             if (inBoat === 0) {
-                alert("Das Boot rudert sich nicht von allein! Es muss mindestens eine Person im Boot sein.");
+                // Neues Popup statt Alert
+                showNotification("Das Boot rudert sich nicht von allein!\nEs muss mindestens eine Person im Boot sein.");
                 return;
             }
 
@@ -355,7 +385,6 @@
                 btn.innerText = "Fluss überqueren ➔";
             }
 
-            // Warten bis Überfahrt fertig ist
             setTimeout(() => {
                 isMoving = false;
                 checkRules();
@@ -410,7 +439,6 @@
             subEl.innerText = sub;
             
             if (isWin) {
-                // UTF-8 sichere Entschlüsselung, damit das Grad-Zeichen (°) korrekt bleibt!
                 coordsEl.innerText = decodeURIComponent(escape(window.atob(SECRET_COORDS)));
                 coordsEl.style.display = "block";
             } else {
@@ -421,12 +449,10 @@
         }
 
         function resetGame() {
-            // Alle auf links setzen
             for (let key in chars) chars[key].pos = 'left';
             boatPos = 'left';
             isMoving = false;
             
-            // Jede Figur wieder exakt in ihre Team-Spur am linken Ufer packen!
             ['k1', 's1'].forEach(id => document.getElementById('left-team-1').appendChild(document.getElementById(id)));
             ['k2', 's2'].forEach(id => document.getElementById('left-team-2').appendChild(document.getElementById(id)));
             ['k3', 's3'].forEach(id => document.getElementById('left-team-3').appendChild(document.getElementById(id)));
