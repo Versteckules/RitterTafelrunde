@@ -20,6 +20,15 @@
             user-select: none;
         }
 
+        /* --- AUDIO MUTE BUTTON --- */
+        #mute-btn {
+            position: absolute; top: 15px; right: 15px; z-index: 1000;
+            background: rgba(0,0,0,0.6); color: #fff; border: 2px solid #f1c40f;
+            border-radius: 30px; padding: 8px 15px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5); transition: all 0.2s;
+        }
+        #mute-btn:active { transform: translateY(2px); }
+
         /* --- SCREENS --- */
         .screen {
             display: none; flex-direction: column; align-items: center; justify-content: center;
@@ -56,10 +65,10 @@
             border-radius: 15px; text-align: center; max-width: 600px; box-shadow: 0 15px 30px rgba(0,0,0,0.6);
             backdrop-filter: blur(5px);
         }
-        .rule-card p { font-size: 18px; line-height: 1.6; }
+        .rule-card p { font-size: 18px; line-height: 1.6; margin-bottom: 10px;}
         .rule-visual {
             display: flex; justify-content: center; align-items: center; gap: 20px;
-            margin: 20px 0; padding: 20px; background: rgba(0,0,0,0.3); border-radius: 10px;
+            margin: 15px 0; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 10px;
         }
 
         /* --- GAME AREA --- */
@@ -185,13 +194,22 @@
 </head>
 <body>
 
+    <!-- AUDIO PLAYER -->
+    <!-- preload="auto" sorgt dafür, dass die Datei direkt geladen wird -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="musik.mp3" type="audio/mpeg">
+    </audio>
+
+    <button id="mute-btn" onclick="toggleMusic()">🔈 Musik AUS</button>
+
     <!-- START SCREEN -->
     <div id="start-screen" class="screen active">
         <img src="Avatar.jpg" alt="Avatar" class="avatar-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><rect width=\'100\' height=\'100\' fill=\'%23ccc\'/><text x=\'50\' y=\'65\' font-size=\'40\' text-anchor=\'middle\' fill=\'white\'>V</text></svg>'">
         <h1 class="title">Ritter der<br>Tafelrunde</h1>
         <h3 class="subtitle">EIN LOGIK-RÄTSEL</h3>
         <p class="author">by Versteckules</p>
-        <button class="btn" onclick="showScreen('rules-1')">Regeln Lesen</button>
+        <!-- HIER STARTET DIE MUSIK BEIM KLICKEN -->
+        <button class="btn" onclick="initMusicAndContinue()">Regeln Lesen</button>
     </div>
 
     <!-- RULES 1 -->
@@ -214,16 +232,28 @@
 
     <!-- RULES 2 -->
     <div id="rules-2" class="screen">
-        <div class="rule-card">
-            <h2 style="color: #e74c3c;">Die Gefahr</h2>
-            <p>Ein Knappe ist in Lebensgefahr, wenn er sich <b>ohne seinen eigenen Ritter</b> am gleichen Ufer (oder im Boot daran) mit einem <b>fremden Ritter</b> befindet!</p>
-            <div class="rule-visual">
+        <div class="rule-card" style="padding: 20px;">
+            <h2 style="color: #e74c3c; margin-top:0;">Die Gefahr</h2>
+            <p>Ein Knappe ist in Lebensgefahr, wenn er sich <b>ohne seinen Ritter</b> am gleichen Ufer mit einem <b>fremden Ritter</b> befindet!</p>
+            
+            <!-- Visuelle Erklärung: GEFAHR -->
+            <div class="rule-visual" style="margin: 10px 0; padding: 10px;">
                 <div class="char knight team-1"></div>
-                <span style="font-size: 30px;">⚔️</span>
+                <span style="font-size: 26px;">⚔️</span>
                 <div class="char squire team-2"></div>
-                <span style="font-size: 30px;">=</span>
-                <span style="font-size: 20px; font-weight:bold; color:#e74c3c;">Gefahr!</span>
+                <span style="font-size: 26px;">=</span>
+                <span style="font-size: 18px; font-weight:bold; color:#e74c3c;">Gefahr!</span>
             </div>
+
+            <!-- DIE NEUE VISUELLE ERKLÄRUNG FÜR KNAPPEN -->
+            <div class="rule-visual" style="background: rgba(46, 204, 113, 0.15); border: 2px solid #2ecc71; margin: 10px 0; padding: 10px;">
+                <div class="char squire team-1"></div>
+                <span style="font-size: 26px;">🤝</span>
+                <div class="char squire team-2"></div>
+                <span style="font-size: 26px;">=</span>
+                <span style="font-size: 18px; font-weight:bold; color:#2ecc71;">Sicher!</span>
+            </div>
+
             <div>
                 <button class="btn btn-nav" onclick="showScreen('rules-1')">Zurück</button>
                 <button class="btn btn-nav" style="background: #27ae60; border-color:#1e8449;" onclick="startGame()">Spielen</button>
@@ -236,7 +266,7 @@
         <div id="game-container">
             
             <div id="game-board">
-                <!-- LINKES UFER (MIT FESTEN REIHEN) -->
+                <!-- LINKES UFER -->
                 <div class="bank" id="bank-left">
                     <div class="team-row" id="left-team-1">
                         <div class="char knight team-1" id="k1" onclick="togglePerson('k1')"></div>
@@ -261,7 +291,7 @@
                     </div>
                 </div>
 
-                <!-- RECHTES UFER (MIT FESTEN REIHEN) -->
+                <!-- RECHTES UFER -->
                 <div class="bank" id="bank-right">
                     <div class="team-row" id="right-team-1"></div>
                     <div class="team-row" id="right-team-2"></div>
@@ -273,7 +303,7 @@
         </div>
     </div>
 
-    <!-- IN-GAME NOTIFICATION POPUP (Ersatz für Alert) -->
+    <!-- NOTIFICATION POPUP -->
     <div id="notification-overlay">
         <div class="notify-box">
             <div id="notify-msg">Fehlermeldung</div>
@@ -292,6 +322,37 @@
     </div>
 
     <script>
+        // --- MUSIC ENGINE ---
+        let musicPlaying = false;
+        let bgMusic = document.getElementById('bg-music');
+        bgMusic.volume = 0.5; // Auf 50% Lautstärke
+
+        function toggleMusic() {
+            if(musicPlaying) {
+                bgMusic.pause();
+                document.getElementById('mute-btn').innerText = "🔈 Musik AUS";
+                musicPlaying = false;
+            } else {
+                bgMusic.play().catch(e => console.log("Audio Fehler:", e));
+                document.getElementById('mute-btn').innerText = "🔊 Musik AN";
+                musicPlaying = true;
+            }
+        }
+
+        // Wird aufgerufen, wenn man auf "Regeln Lesen" klickt
+        function initMusicAndContinue() {
+            if(!musicPlaying) {
+                bgMusic.play().then(() => {
+                    musicPlaying = true;
+                    document.getElementById('mute-btn').innerText = "🔊 Musik AN";
+                }).catch(e => {
+                    console.log("Audio braucht Benutzerinteraktion oder Datei fehlt.");
+                });
+            }
+            showScreen('rules-1');
+        }
+
+
         // --- SECRETS ---
         const SECRET_COORDS = "TjUwwrAgMTcuODg2IEUwMTHCsDU4LjE5OQ==";
 
@@ -318,7 +379,6 @@
             resetGame();
         }
 
-        // --- NOTIFICATION SYSTEM (Popup statt Alert) ---
         function showNotification(msg) {
             document.getElementById('notify-msg').innerText = msg;
             document.getElementById('notification-overlay').style.display = 'flex';
@@ -328,18 +388,15 @@
             document.getElementById('notification-overlay').style.display = 'none';
         }
 
-        // --- BEWEGUNGS LOGIK (KLICKEN) ---
         function togglePerson(id) {
             if (isMoving) return;
             let currentPos = chars[id].pos;
             let team = chars[id].team;
             
-            // Person ist im Boot -> Abladen ans aktuelle Ufer
             if (currentPos === 'boat') {
                 document.getElementById(boatPos + '-team-' + team).appendChild(document.getElementById(id));
                 chars[id].pos = boatPos;
             } 
-            // Person ist am Ufer -> Ins Boot laden
             else if (currentPos === boatPos) {
                 let slot1 = document.getElementById('slot-1');
                 let slot2 = document.getElementById('slot-2');
@@ -351,22 +408,18 @@
                     slot2.appendChild(document.getElementById(id));
                     chars[id].pos = 'boat';
                 } else {
-                    // Neues Popup statt Alert
                     showNotification("Das Boot ist voll!\nMaximal 2 Personen.");
                 }
             } else {
-                // Neues Popup statt Alert
                 showNotification("Das Boot befindet sich am anderen Ufer!");
             }
         }
 
-        // --- BOOT FAHREN ---
         function moveBoat() {
             if (isMoving) return;
             
             let inBoat = Object.values(chars).filter(c => c.pos === 'boat').length;
             if (inBoat === 0) {
-                // Neues Popup statt Alert
                 showNotification("Das Boot rudert sich nicht von allein!\nEs muss mindestens eine Person im Boot sein.");
                 return;
             }
@@ -391,7 +444,6 @@
             }, 1500); 
         }
 
-        // --- REGEL PRÜFUNG ---
         function checkRules() {
             let leftZone = [];
             let rightZone = [];
@@ -410,7 +462,6 @@
                 return;
             }
 
-            // Gewinn-Check
             if (rightZone.length === 6) {
                 showOverlay("EHRE UND RUHM!", "Du hast alle sicher über den Fluss gebracht!", "#2ecc71", true);
             }
